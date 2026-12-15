@@ -8,7 +8,7 @@ const S = {
   examVeg:false, lunch:true,
   view:'home', rest:null, cart:{}, filter:'All',
   order:null, buddy:false, buddyMsgs:[],
-  wardenIn:false, pin:'',
+  wardenIn:false, pin:'', counterHostel:'boys',
   closesIn: 23*60+14,
   riderFee:60, normalFee:45,
 };
@@ -27,10 +27,10 @@ const E = [
 ];
 const ALL = {}; R.forEach(r=>r.items.forEach(i=>ALL[i.id]={...i,rest:r.name})); E.forEach(e=>ALL[e.id]={...e,v:true,ess:true});
 const QUEUE = [
-  {roll:'23ME052',name:'Arjun K',items:3,batch:'B-1408',otp:'5531',status:'Waiting'},
-  {roll:'22EC118',name:'Rahul S',items:1,batch:'B-1408',otp:'9020',status:'Waiting'},
-  {roll:'23IT031',name:'Vignesh P',items:2,batch:'B-1408',otp:'4417',status:'Collected'},
-  {roll:'24CS009',name:'Karthik R',items:2,batch:'B-1408',otp:'7302',status:'Waiting'},
+  {hostel:'boys',roll:'23ME052',name:'Arjun K',items:3,batch:'B-1408',otp:'5531',status:'Waiting'},
+  {hostel:'boys',roll:'22EC118',name:'Rahul S',items:1,batch:'B-1408',otp:'9020',status:'Waiting'},
+  {hostel:'boys',roll:'23IT031',name:'Vignesh P',items:2,batch:'B-1408',otp:'4417',status:'Collected'},
+  {hostel:'boys',roll:'24CS009',name:'Karthik R',items:2,batch:'B-1408',otp:'7302',status:'Waiting'},
 ];
 const BATCHES = [
   {id:'B-1408',h:'boys',rest:"Anna's Biryani House + 2",orders:17,status:'Collecting orders',eta:'8:00 pm'},
@@ -52,9 +52,10 @@ function stepper(id){
   return q? `<span class="stepper${S.lastAdded===id?' pop':''}"><button data-dec="${id}" aria-label="Remove one">−</button>${q}<button data-inc="${id}" aria-label="Add one">+</button></span>`
           : `<button class="add" data-inc="${id}">ADD</button>`;
 }
-function inc(id){ if(!canOrder()){toast('No open slot for your hostel right now');return} S.cart[id]=(S.cart[id]||0)+1; S.lastAdded=id; S.bump=true; render() }
+function inc(id){ if(!canOrder()){toast(S.order&&S.order.stage<4?'You already have an order in this batch':cutoffPassed()?'Order cutoff has passed for this slot':'No open slot for your hostel right now');return} S.cart[id]=(S.cart[id]||0)+1; S.lastAdded=id; S.bump=true; render() }
 function dec(id){ S.lastAdded=null; S.cart[id]--; if(!S.cart[id]) delete S.cart[id]; render() }
-function canOrder(){ return H().slotOn && !(S.order && S.order.stage<4) }
+function cutoffPassed(){ return S.closesIn<=0 }
+function canOrder(){ return H().slotOn && !cutoffPassed() && !(S.order && S.order.stage<4) }
 function vegOk(i){ return !S.examVeg || i.v }
 
 /* ---------- Student screens ---------- */
@@ -68,6 +69,9 @@ function slotHTML(){
   if(S.order && S.order.stage<4) return `<button class="slot" style="width:100%;text-align:left" data-go="track">
     <span class="pill" style="background:#1A0B00;color:#fff">Order in batch ${S.order.batch}</span>
     <h2 style="margin-top:8px">Your food arrives at ${h.time}</h2><div class="meta"><span>Tap to see OTP and status →</span></div></button>`;
+  if(h.slotOn && cutoffPassed()) return `<div class="slot closed">${pic('gate','slot-img')}<span class="pill pill-err">Cutoff passed</span>
+    <h2 style="margin-top:8px">Orders closed for this slot</h2>
+    <div class="meta" style="font-weight:500">The ${h.time} batch is locked. The next slot opens when your warden schedules it.</div></div>`;
   if(!h.slotOn) return `<div class="slot closed">${pic('gate','slot-img')}<span class="pill pill-err">Slot closed by warden</span>
     <h2 style="margin-top:8px">No delivery slot right now</h2>
     <div class="meta" style="font-weight:500">Your warden hasn't opened a slot for ${h.name.toLowerCase()} yet. You'll get a notification when one opens.</div></div>`;
@@ -149,18 +153,27 @@ function buddyHTML(){
   return `<div class="sheet${S.buddyFresh?'':' still'}" id="sheet"><div class="sheet-in">
     <div class="p-row"><h2 style="font-size:22px">Slot Buddy</h2><button class="chip" id="closeBuddy">Close</button></div>
     <p style="color:var(--on-var);margin-top:4px">Picks from restaurants in your current slot.</p>
-    ${S.buddyMsgs.map(m=>m.me?`<div class="bubble me">${m.t}</div>`:`<div class="log">${m.log}</div><div class="bubble">${m.t}${m.sug.map(id=>`<div class="sug"><span class="sug-l">${pic(ALL[id].img,'mini')}<span class="mark ${ALL[id].v?'':'nv'}"></span> ${ALL[id].n} · ${rs(ALL[id].p)}</span>${vegOk(ALL[id])?stepper(id):''}</div>`).join('')}</div>`).join('')}
+    ${S.buddyMsgs.map(m=>m.me?`<div class="bubble me">${m.t}</div>`:`<div class="bubble"><p>${m.t}</p>${m.note?`<p class="b-note">${m.note}</p>`:''}${m.sug.length?`<div class="sug-list">${m.sug.map(id=>`<div class="sug"><span class="sug-l">${pic(ALL[id].img,'mini')}<span class="mark ${ALL[id].v?'':'nv'}"></span><span>${ALL[id].n}<small>${ALL[id].ess?'Hostel essentials':ALL[id].rest} · ${rs(ALL[id].p)}</small></span></span>${stepper(id)}</div>`).join('')}</div>`:''}</div>`).join('')}
     <div class="chips" style="margin:12px 0 0;padding:0;flex-wrap:wrap">${q.map(x=>`<button class="chip" data-ask="${x}">${x}</button>`).join('')}</div>
   </div></div>`;
 }
 function ask(t){
-  const A={
-    'Dinner under ₹100':{log:'search_menu(slot="dinner", max_price=100)\n→ 6 matches, sorted by rating',t:'Filling dinners under ₹100 in this slot:',sug:['i7','i5','i11']},
-    'Light food for exam week':{log:'search_menu(tags=["light","veg"], slot="dinner")\n→ 4 matches',t:'Easy on the stomach before a morning paper. Curd rice and pongal are the favourites:',sug:['i4','i8','i6']},
-    'Split a biryani with roommates':{log:'split_cost(item="Chicken dum biryani", people=2)\n→ ₹94.50 each + delivery share',t:'One chicken biryani split two ways is ₹94.50 each. Add a veg biryani if three of you are sharing:',sug:['i1','i2']},
-    'Snacks for a night study session':{log:'search_essentials(tags=["snack","quick"])\n→ 4 matches from Hostel essentials',t:'These come with the same batch — no extra delivery fee:',sug:['e1','e5','e3','i12']}
-  }[t];
-  S.buddyMsgs.push({me:true,t},{...A,log:A.log.replace(/\n/g,'<br>')}); render();
+  const dishes=Object.values(ALL).filter(i=>!i.ess&&vegOk(i));
+  let A;
+  if(t==='Dinner under ₹100'){
+    const m=dishes.filter(i=>i.p<100).sort((a,b)=>b.p-a.p);
+    A={t:'Filling dinners under ₹100 in this slot:',note:`${m.length} dishes fit your budget. Showing the 3 most filling.`,sug:m.slice(0,3).map(i=>i.id)};
+  } else if(t==='Light food for exam week'){
+    const m=['i4','i8','i6','i5'].map(id=>ALL[id]).filter(vegOk);
+    A={t:'Easy on the stomach before a morning paper:',note:'All vegetarian and under ₹80.',sug:m.slice(0,3).map(i=>i.id)};
+  } else if(t==='Split a biryani with roommates'){
+    const b=S.examVeg?ALL.i2:ALL.i1, two=b.p/2, three=b.p/3;
+    A={t:`One ${b.n.toLowerCase()} costs ${rs(b.p)}: ${rs(two)} each for two people, or ${rs(three)} each for three.`,note:'Each person also pays their own delivery share.'+(S.examVeg?' Veg-only during exam week.':''),sug:S.examVeg?['i2']:['i1','i2']};
+  } else {
+    A={t:'Snacks that arrive with the same batch, at no extra delivery fee:',note:'',sug:['e1','e5','e3','i12']};
+  }
+  if(!canOrder()) A.note=(A.note?A.note+' ':'')+'Ordering is closed right now, so you can browse but not add.';
+  S.buddyMsgs.push({me:true,t},A); render();
   const s=$('.sheet-in'); if(s) s.scrollTop=s.scrollHeight;
 }
 
@@ -221,19 +234,21 @@ function renderWarden(){
 let lastResult=null;
 function renderCounter(){
   const c=$('#counter');
-  const pending=QUEUE.filter(q=>q.status==='Waiting');
-  c.innerHTML=`<div class="c-head"><div><p>Boys' hostel · Gate B · Batch B-1408</p><h2>Pickup counter</h2></div><span class="pill pill-veg" style="font-size:13px;padding:6px 12px">● Batch arrived ${S.hostels.boys.time}</span></div>
+  const ch=S.counterHostel, h=S.hostels[ch], batch=ch==='boys'?'B-1408':'B-1406';
+  const list=QUEUE.filter(q=>q.hostel===ch), pending=list.filter(q=>q.status==='Waiting');
+  c.innerHTML=`<div class="c-head"><div><p>${h.name} · ${h.gate.replace(' pickup point','')} · Batch ${batch}</p><h2>Pickup counter</h2></div>
+    <div class="c-switch" role="tablist">${['boys','girls'].map(k=>`<button class="chip${k===ch?' on':''}" data-ch="${k}">${S.hostels[k].name}</button>`).join('')}</div></div>
   <div class="grid2">
     <div class="panel"><h3>Verify & hand over</h3><p>Ask the student for their OTP and roll number.</p>
       <label>OTP</label><div class="otp-in">${[0,1,2,3].map(i=>`<input inputmode="numeric" maxlength="1" data-otp="${i}" aria-label="OTP digit ${i+1}">`).join('')}</div>
       <label for="roll">Roll number</label><input class="field" id="roll" placeholder="e.g. 23CS147" autocomplete="off">
       <button class="btn btn-primary" style="width:100%" id="verify">Verify & hand over</button>
       ${lastResult?`<div class="result ${lastResult.ok?'ok pop-in':'bad shake'}"><b>${lastResult.title}</b>${lastResult.msg}</div>`:''}
-      <p class="hint">${S.order&&S.order.stage<4?`Demo: your order's OTP is <span class="mono">${S.order.otp}</span> with roll no. <span class="mono">${S.order.roll}</span>.`:'Demo: try OTP 5531 with roll no. 23ME052, or place an order in the student app first.'}</p>
+      <p class="hint">${S.order&&S.order.stage<4&&S.order.hostel!==ch?`Demo: your order is at the ${S.hostels[S.order.hostel].name.toLowerCase()} counter. Switch above.`:S.order&&S.order.stage<4?`Demo: your order's OTP is <span class="mono">${S.order.otp}</span> with roll no. <span class="mono">${S.order.roll}</span>.`:ch==='girls'&&!list.length?'Demo: open the girls\' hostel slot in the warden console, then order from the girls\' hostel in the student app.':ch==='girls'?'Enter the OTP and roll number of a waiting student.':'Demo: try OTP 5531 with roll no. 23ME052, or place an order in the student app first.'}</p>
     </div>
     <div class="panel"><h3>Pickup queue · ${pending.length} waiting</h3><p>Collected orders move to the bottom.</p>
       <div class="table-wrap"><table><thead><tr><th>Roll no.</th><th>Name</th><th>Items</th><th>Status</th></tr></thead><tbody>
-      ${[...pending,...QUEUE.filter(q=>q.status!=='Waiting')].map(q=>`<tr class="${q.me?'hl':''}"><td class="mono">${q.roll}</td><td>${q.name}${q.me?' (you)':''}</td><td>${q.items}</td><td><span class="pill ${q.status==='Waiting'?'pill-orange':'pill-veg'}">${q.status}</span></td></tr>`).join('')}
+      ${list.length?'':`<tr><td colspan="4" class="empty-row">No orders for this pickup point yet.</td></tr>`}${[...pending,...list.filter(q=>q.status!=='Waiting')].map(q=>`<tr class="${q.me?'hl':''}"><td class="mono">${q.roll}</td><td>${q.name}${q.me?' (you)':''}</td><td>${q.items}</td><td><span class="pill ${q.status==='Waiting'?'pill-orange':'pill-veg'}">${q.status}</span></td></tr>`).join('')}
       </tbody></table></div></div>
   </div>`;
 }
@@ -264,10 +279,11 @@ document.addEventListener('click',e=>{
   else if(t.id==='closeBuddy'){S.buddy=false;render()}
   else if(t.id==='swapH'){ if(S.order&&S.order.stage<4){toast('Finish your current order first');return} S.hostel=S.hostel==='boys'?'girls':'boys';S.cart={};toast('Showing '+H().name.toLowerCase());render()}
   else if(t.id==='place'){
+    if(!canOrder()){toast('This slot is no longer taking orders');S.cart={};S.view='home';render();return}
     const h=H(); h.orders++;
     const otp=String(Math.floor(1000+Math.random()*9000));
     S.order={batch:S.hostel==='boys'?'B-1408':'B-1406',otp,roll:'23CS147',items:cartCount(),stage:0,hostel:S.hostel};
-    if(S.hostel==='boys') QUEUE.unshift({roll:'23CS147',name:'Chandra M',items:cartCount(),batch:'B-1408',otp,status:'Waiting',me:true});
+    QUEUE.unshift({hostel:S.hostel,roll:'23CS147',name:'Chandra M',items:cartCount(),batch:S.order.batch,otp,status:'Waiting',me:true});
     S.cart={};S.view='track';toast('Batch order placed');render();
   }
   else if(t.id==='nextStep'){S.order.stage++;render()}
@@ -280,6 +296,7 @@ document.addEventListener('click',e=>{
     }
     renderWarden();
   }
+  else if(d.ch){S.counterHostel=d.ch;lastResult=null;renderCounter()}
   else if(t.id==='signOut'){S.wardenIn=false;renderWarden()}
   else if(d.tog){
     if(d.tog==='boys'||d.tog==='girls'){const h=S.hostels[d.tog];h.slotOn=!h.slotOn;if(h.slotOn&&d.tog==='girls'&&h.orders===0)h.orders=6;toast(`${h.name} slot ${h.slotOn?'opened':'closed'}`)}
@@ -291,9 +308,9 @@ document.addEventListener('click',e=>{
   else if(t.id==='verify'){
     const otp=[...document.querySelectorAll('[data-otp]')].map(i=>i.value).join('');
     const roll=$('#roll').value.trim().toUpperCase();
-    const q=QUEUE.find(x=>x.roll===roll);
+    const q=QUEUE.find(x=>x.roll===roll&&x.hostel===S.counterHostel);
     if(otp.length<4||!roll) lastResult={ok:false,title:'Missing details',msg:'Enter all 4 OTP digits and the roll number.'};
-    else if(!q) lastResult={ok:false,title:'Roll number not in this batch',msg:`${roll} has no order in batch B-1408. Check the hostel and slot.`};
+    else if(!q) lastResult={ok:false,title:'Roll number not in this batch',msg:`${roll} has no order at this pickup point. Check the hostel and slot.`};
     else if(q.status!=='Waiting') lastResult={ok:false,title:'Already collected',msg:`${q.name}'s order was handed over earlier. Do not hand over again.`};
     else if(q.otp!==otp) lastResult={ok:false,title:'OTP does not match',msg:'Ask the student to open the app and read the OTP again.'};
     else { q.status='Collected'; if(q.me&&S.order){S.order.stage=4} lastResult={ok:true,title:`✓ Hand over ${q.items} item${q.items>1?'s':''} to ${q.name}`,msg:`Roll no. ${q.roll} verified. Marked collected.`}; }
@@ -308,7 +325,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('keydown',e=>{
   const i=e.target; if(i.dataset&&i.dataset.otp!==undefined&&e.key==='Backspace'&&!i.value){const p=document.querySelector(`[data-otp="${+i.dataset.otp-1}"]`);if(p)p.focus()}
 });
-setInterval(()=>{ if(S.closesIn>0)S.closesIn--; const c=$('#cd'); if(c)c.textContent=fmtT(S.closesIn) },1000);
+setInterval(()=>{ if(S.closesIn>0){ S.closesIn--; if(S.closesIn===0){ if(!S.order) S.cart={}; render(); } } const c=$('#cd'); if(c)c.textContent=fmtT(S.closesIn) },1000);
 render();
 
 /* ---------- Tab ink, ripple, layout ---------- */
