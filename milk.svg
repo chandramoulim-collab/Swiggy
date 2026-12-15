@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160">
+<rect width="200" height="160" rx="18" fill="#E5F2FF"/>
+<circle cx="170" cy="22" r="34" fill="#fff" opacity=".35"/><circle cx="24" cy="146" r="26" fill="#fff" opacity=".3"/>
+<ellipse cx="100" cy="136" rx="62" ry="8" fill="#241912" opacity=".08"/>
+<path d="M78 54 l10-16 h24 l10 16 v70 a6 6 0 0 1-6 6 h-32 a6 6 0 0 1-6-6 z" fill="#fff" stroke="#9CC9E8" stroke-width="2"/>
+<rect x="88" y="30" width="24" height="10" rx="2" fill="#006590"/>
+<path d="M78 84 q22-10 44 0 v40 a6 6 0 0 1-6 6 h-32 a6 6 0 0 1-6-6 z" fill="#006590"/>
+<text x="100" y="112" font-family="sans-serif" font-weight="700" font-size="13" fill="#fff" text-anchor="middle">MILK</text>
+</svg>

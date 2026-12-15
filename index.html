@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campus Window — concept prototype</title>
+<meta name="description" content="Campus Window: warden-approved hostel food delivery slots with batch orders and OTP pickup. A student concept prototype.">
+<meta name="theme-color" content="#FC8019">
+<link rel="icon" type="image/svg+xml" href="images/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
+<link rel="apple-touch-icon" href="images/favicon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alata&family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <img class="logo" src="images/favicon.svg" alt="" width="34" height="34">
+    <div><h1>Campus Window</h1><small>Hostel food slots · concept prototype</small></div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <span class="tab-ink" aria-hidden="true"></span>
+    <button class="tab active" data-view="student">Student app</button>
+    <button class="tab" data-view="warden">Warden console</button>
+    <button class="tab" data-view="counter">Pickup counter</button>
+  </nav>
+  <p class="note">Student concept for the Food for Thought 2.0 case challenge. All data is sample data; nothing is ordered or paid for.</p>
+</header>
+
+<!-- STUDENT -->
+<section id="v-student">
+  <div class="stage">
+    <div class="phone" id="phone"></div>
+    <aside class="side">
+      <h3>Try this flow</h3>
+      <ol>
+        <li>Add a biryani and an essential, then open the cart.</li>
+        <li>Place the batch order and note your 4-digit OTP.</li>
+        <li>Switch to <b>Pickup counter</b> and enter the OTP with roll no. <span class="mono">23CS147</span>.</li>
+        <li>Come back here and see it marked collected.</li>
+        <li>In <b>Warden console</b> (PIN <span class="mono">1234</span>), switch the hostel slot off and watch the student app close.</li>
+      </ol>
+      <p style="margin-top:12px">Tap <b>Ask Slot Buddy</b> for quick budget and exam-week picks.</p>
+    </aside>
+  </div>
+</section>
+
+<!-- WARDEN -->
+<section id="v-warden" class="hidden"><div class="console" id="warden"></div></section>
+
+<!-- COUNTER -->
+<section id="v-counter" class="hidden"><div class="console" id="counter"></div></section>
+
+<script src="js/script.js"></script>
+</body>
+</html>
