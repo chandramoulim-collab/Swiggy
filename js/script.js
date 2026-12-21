@@ -130,18 +130,20 @@ function cartHTML(){
       <div class="line total"><span>To pay</span><span>${rs(tot)}</span></div>
     </div>
     <div class="card" style="background:var(--c-low)"><b>How pickup works</b><p style="color:var(--on-var);margin-top:4px">The rider drops the whole batch at ${h.gate} at ${h.time}. Show your OTP and roll number at the counter to collect. No riders inside the hostel.</p></div>
+    <div class="card" style="background:var(--c-low)"><b>Sent through Swiggy</b><p style="color:var(--on-var);margin-top:4px">At cutoff, each restaurant in your cart becomes its own Swiggy order (₹1000 limit each), delivered to the pickup point with the rest of the batch.</p><button class="mcp-tag" data-mcp="open">See the Swiggy MCP calls</button></div>
   </div>
   <div style="padding:12px;background:var(--c-lowest);border-top:1px solid var(--outline-var)"><button class="btn btn-primary" style="width:100%" id="place">Place batch order · ${rs(tot)}</button></div>`;
 }
 function trackHTML(){
   const o=S.order, h=S.hostels[o.hostel];
-  const st=[['Order placed','Paid · sent to restaurants'],['Batch confirmed',`${h.orders} orders locked at ${h.cutoff}`],['Rider at pickup point',`${h.gate}`],['Ready to collect','Show OTP at the counter'],['Collected','Enjoy your meal']];
+  const st=[['Order placed',`Cart held until the ${h.cutoff} cutoff`],['Batch confirmed',`${h.orders} orders locked and sent to Swiggy`],['Rider at pickup point',`${h.gate}`],['Ready to collect','Show OTP at the counter'],['Collected','Enjoy your meal']];
   return `<div class="p-head"><button class="back" data-go="home">← Home</button><h2 style="font-size:24px;line-height:30px;margin-top:8px">Batch ${o.batch}</h2><div style="color:var(--on-var)">${h.slot} · ${h.time}</div></div>
   <div class="p-body">
     ${o.stage>=4?`<div class="result ok collected" style="margin:0 0 12px">${pic('bag','done-img')}<b>✓ Collected</b>Verified at the counter. Rate your batch to help the next slot.</div>`:
     `<div class="card otp-card" style="text-align:center"><span class="pill pill-orange">Pickup OTP</span><div class="otp">${[...o.otp].map((d,k)=>`<span style="--i:${k}">${d}</span>`).join('')}</div>
       <div style="color:var(--on-var)">Roll no. <span class="mono" style="font-weight:700;color:var(--on-bg)">${o.roll}</span> · ${o.items} item${o.items>1?'s':''}</div></div>`}
     <div class="card"><ul class="steps">${st.map((s,i)=>`<li class="${i<o.stage||o.stage>=4?'done':i===o.stage?'now':''}"><span class="dot">${i<o.stage||o.stage>=4?'✓':''}</span><div><b>${s[0]}</b><small>${s[1]}</small></div></li>`).join('')}</ul>
+      ${o.swiggy.length?`<div class="sw-orders"><b>Swiggy orders</b>${o.swiggy.map(x=>`<div class="p-row"><span>${x.restaurantName}</span><span class="mono">${x.orderId}</span></div>`).join('')}<button class="mcp-tag" data-mcp="open">via Swiggy MCP</button></div>`:`<p class="hint" style="margin-bottom:10px">Your carts are held and sent to Swiggy when the batch locks at ${h.cutoff}.</p>`}
       ${o.stage<3?`<button class="btn btn-ghost" style="width:100%" id="nextStep">Demo: move to next step</button>`:''}
       ${o.stage===3?`<p class="hint" style="text-align:center">Now open <b>Pickup counter</b> and enter this OTP.</p>`:''}
     </div>
@@ -153,31 +155,35 @@ function buddyHTML(){
   return `<div class="sheet${S.buddyFresh?'':' still'}" id="sheet"><div class="sheet-in">
     <div class="p-row"><h2 style="font-size:22px">Slot Buddy</h2><button class="chip" id="closeBuddy">Close</button></div>
     <p style="color:var(--on-var);margin-top:4px">Picks from restaurants in your current slot.</p>
-    ${S.buddyMsgs.map(m=>m.me?`<div class="bubble me">${m.t}</div>`:`<div class="bubble"><p>${m.t}</p>${m.note?`<p class="b-note">${m.note}</p>`:''}${m.sug.length?`<div class="sug-list">${m.sug.map(id=>`<div class="sug"><span class="sug-l">${pic(ALL[id].img,'mini')}<span class="mark ${ALL[id].v?'':'nv'}"></span><span>${ALL[id].n}<small>${ALL[id].ess?'Hostel essentials':ALL[id].rest} · ${rs(ALL[id].p)}</small></span></span>${stepper(id)}</div>`).join('')}</div>`:''}</div>`).join('')}
+    ${S.buddyMsgs.map(m=>m.me?`<div class="bubble me">${m.t}</div>`:`<div class="bubble"><p>${m.t}</p>${m.note?`<p class="b-note">${m.note}</p>`:''}${m.mcp?`<button class="mcp-tag" data-mcp="open">via Swiggy MCP</button>`:''}${m.sug.length?`<div class="sug-list">${m.sug.map(id=>`<div class="sug"><span class="sug-l">${pic(ALL[id].img,'mini')}<span class="mark ${ALL[id].v?'':'nv'}"></span><span>${ALL[id].n}<small>${ALL[id].ess?'Hostel essentials':ALL[id].rest} · ${rs(ALL[id].p)}</small></span></span>${stepper(id)}</div>`).join('')}</div>`:''}</div>`).join('')}
     <div class="chips" style="margin:12px 0 0;padding:0;flex-wrap:wrap">${q.map(x=>`<button class="chip" data-ask="${x}">${x}</button>`).join('')}</div>
   </div></div>`;
 }
 function ask(t){
-  const dishes=Object.values(ALL).filter(i=>!i.ess&&vegOk(i));
   let A;
   if(t==='Dinner under ₹100'){
-    const m=dishes.filter(i=>i.p<100).sort((a,b)=>b.p-a.p);
+    const m=CampusMCP.searchMenu(S.hostel,{query:'dinner',maxPrice:100,vegOnly:S.examVeg},'Slot Buddy: dishes under ₹100').map(x=>ALL[x.id]).sort((a,b)=>b.p-a.p);
     A={t:'Filling dinners under ₹100 in this slot:',note:`${m.length} dishes fit your budget. Showing the 3 most filling.`,sug:m.slice(0,3).map(i=>i.id)};
   } else if(t==='Light food for exam week'){
-    const m=['i4','i8','i6','i5'].map(id=>ALL[id]).filter(vegOk);
+    const veg=CampusMCP.searchMenu(S.hostel,{query:'light',vegOnly:true,maxPrice:80},'Slot Buddy: light veg food').map(x=>x.id);
+    const m=['i4','i8','i6','i5'].filter(id=>veg.includes(id)).map(id=>ALL[id]);
     A={t:'Easy on the stomach before a morning paper:',note:'All vegetarian and under ₹80.',sug:m.slice(0,3).map(i=>i.id)};
   } else if(t==='Split a biryani with roommates'){
+    CampusMCP.searchMenu(S.hostel,{query:'biryani',vegOnly:S.examVeg},'Slot Buddy: biryani prices');
     const b=S.examVeg?ALL.i2:ALL.i1, two=b.p/2, three=b.p/3;
     A={t:`One ${b.n.toLowerCase()} costs ${rs(b.p)}: ${rs(two)} each for two people, or ${rs(three)} each for three.`,note:'Each person also pays their own delivery share.'+(S.examVeg?' Veg-only during exam week.':''),sug:S.examVeg?['i2']:['i1','i2']};
   } else {
-    A={t:'Snacks that arrive with the same batch, at no extra delivery fee:',note:'',sug:['e1','e5','e3','i12']};
+    const p=CampusMCP.searchEssentials(S.hostel,'noodles biscuits bananas').map(x=>x.id);
+    A={t:'Snacks that arrive with the same batch, at no extra delivery fee:',note:'',sug:[...p,'i12']};
   }
+  A.mcp=true;
   if(!canOrder()) A.note=(A.note?A.note+' ':'')+'Ordering is closed right now, so you can browse but not add.';
   S.buddyMsgs.push({me:true,t},A); render();
   const s=$('.sheet-in'); if(s) s.scrollTop=s.scrollHeight;
 }
 
 function renderStudent(){
+  if(S.view==='home') CampusMCP.loadHostel(S.hostel);
   let html = S.view==='menu'?menuHTML():S.view==='cart'?cartHTML():S.view==='track'&&S.order?trackHTML():homeHTML();
   if(S.buddy){ html+=buddyHTML(); S.buddyFresh=false; }
   const ph=$('#phone'), body=ph.querySelector('.sheet-in'), keep=body?body.scrollTop:0;
@@ -253,6 +259,33 @@ function renderCounter(){
   </div>`;
 }
 
+/* ---------- Swiggy MCP panel ---------- */
+const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function brief(o){ const j=JSON.stringify(o); return esc(j.length>150?j.slice(0,147)+'…':j); }
+function summary(r){
+  if(!r.success) return 'Error: '+esc(r.error);
+  const d=r.data, k=Object.keys(d)[0], v=d[k];
+  if(d.orders) return 'status: '+esc(d.orders[0].orderStatus);
+  if(d.status) return 'status: '+esc(d.status);
+  if(Array.isArray(v)) return `${v.length} ${esc(v.length===1?k.replace(/s$/,''):k)}`;
+  if(d.orderId) return `orderId ${esc(d.orderId)}`;
+  if(d.pricing) return `to_pay ₹${d.pricing.to_pay}`;
+  if(d.bill) return `to_pay ₹${d.bill.to_pay}`;
+  return brief(d);
+}
+function renderMCP(){
+  const n=SwiggyMCP.log.length; $('#mcpCount').textContent=n;
+  const panel=$('#mcpPanel'); if(panel.classList.contains('hidden')) return;
+  const byServer={food:SwiggyMCP.log.filter(e=>e.server==='food').length,im:SwiggyMCP.log.filter(e=>e.server==='im').length};
+  $('#mcpBody').innerHTML=`<div class="mcp-mode"><b>Demo mode</b> · Uses Swiggy's real Food and Instamart MCP tool names. Replies are simulated from sample data, so nothing is ordered. Live mode needs Swiggy Builders Club access and runs on the backend.</div>
+    <div class="mcp-stats"><span class="pill pill-orange">Food · ${byServer.food}</span><span class="pill pill-insta">Instamart · ${byServer.im}</span></div>
+    ${n?SwiggyMCP.log.map(e=>`<div class="mcp-call"><div class="p-row"><span class="mono mcp-tool">${esc(e.tool)}</span><span class="pill ${e.server==='food'?'pill-orange':'pill-insta'}">${e.server==='food'?'Food':'Instamart'}</span></div>
+      <div class="mcp-note">${esc(e.note)}</div><div class="mcp-io"><span>args</span><code>${brief(e.args)}</code></div><div class="mcp-io"><span>result</span><code>${summary(e.result)}</code></div>
+      <div class="mcp-time">${e.time.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}</div></div>`).join(''):'<p class="hint">No calls yet. Use the student app and they appear here.</p>'}`;
+}
+function toggleMCP(open){ const p=$('#mcpPanel'); p.classList.toggle('hidden',!open); $('#mcpBtn').setAttribute('aria-expanded',open); if(open) renderMCP(); }
+SwiggyMCP.onCall(()=>{ const b=$('#mcpBtn'); b.classList.remove('ping'); void b.offsetWidth; b.classList.add('ping'); renderMCP(); });
+
 /* ---------- Render + events ---------- */
 let current='student';
 function render(){ renderStudent(); if(current==='warden')renderWarden(); if(current==='counter')renderCounter(); }
@@ -269,9 +302,11 @@ document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
 document.addEventListener('click',e=>{
   const t=e.target.closest('button'); if(!t) return;
   const d=t.dataset;
+  if(d.mcp){toggleMCP(d.mcp==='open');return}
+  if(t.id==='mcpBtn'){toggleMCP($('#mcpPanel').classList.contains('hidden'));return}
   if(d.inc) inc(d.inc);
   else if(d.dec) dec(d.dec);
-  else if(d.rest){S.rest=d.rest;S.view='menu';render()}
+  else if(d.rest){S.rest=d.rest;CampusMCP.openMenu(S.hostel,d.rest);S.view='menu';render()}
   else if(d.go){S.view=d.go;render()}
   else if(d.filter){S.filter=d.filter;if(d.filter==='Exam week'){S.filter='All';S.buddy=true;S.buddyFresh=true;ask('Light food for exam week');return}render()}
   else if(d.ask) ask(d.ask);
@@ -280,13 +315,18 @@ document.addEventListener('click',e=>{
   else if(t.id==='swapH'){ if(S.order&&S.order.stage<4){toast('Finish your current order first');return} S.hostel=S.hostel==='boys'?'girls':'boys';S.cart={};toast('Showing '+H().name.toLowerCase());render()}
   else if(t.id==='place'){
     if(!canOrder()){toast('This slot is no longer taking orders');S.cart={};S.view='home';render();return}
+    const carts=CampusMCP.prepareCarts(S.hostel,S.cart), over=carts.find(c=>!c.ok);
+    if(over){toast(`${over.restaurantName} is over Swiggy's ₹1000 limit per order. Remove an item.`);render();return}
     const h=H(); h.orders++;
     const otp=String(Math.floor(1000+Math.random()*9000));
-    S.order={batch:S.hostel==='boys'?'B-1408':'B-1406',otp,roll:'23CS147',items:cartCount(),stage:0,hostel:S.hostel};
+    S.order={batch:S.hostel==='boys'?'B-1408':'B-1406',otp,roll:'23CS147',items:cartCount(),stage:0,hostel:S.hostel,carts,swiggy:[]};
     QUEUE.unshift({hostel:S.hostel,roll:'23CS147',name:'Chandra M',items:cartCount(),batch:S.order.batch,otp,status:'Waiting',me:true});
     S.cart={};S.view='track';toast('Batch order placed');render();
   }
-  else if(t.id==='nextStep'){S.order.stage++;render()}
+  else if(t.id==='nextStep'){S.order.stage++;
+    if(S.order.stage===1) S.order.swiggy=CampusMCP.placeAtCutoff(S.order.hostel,S.order.carts);
+    else CampusMCP.track(S.order.hostel,S.order.swiggy,S.order.stage);
+    render()}
   else if(t.id==='newOrder'){S.order=null;S.view='home';render()}
   else if(d.pin!==undefined){
     if(d.pin==='⌫') S.pin=S.pin.slice(0,-1); else if(S.pin.length<4) S.pin+=d.pin;

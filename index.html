@@ -27,7 +27,8 @@
     <button class="tab" data-view="warden">Warden console</button>
     <button class="tab" data-view="counter">Pickup counter</button>
   </nav>
-  <p class="note">Student concept for the Food for Thought 2.0 case challenge. All data is sample data; nothing is ordered or paid for.</p>
+  <button class="mcp-btn" id="mcpBtn" aria-expanded="false" aria-controls="mcpPanel"><span class="mcp-dot"></span><span class="mcp-long">Swiggy </span>MCP <span class="mcp-count" id="mcpCount">0</span></button>
+  <p class="note">Student concept for the Food for Thought 2.0 case challenge. All data is sample data; nothing is ordered or paid for. Swiggy actions use Swiggy MCP tool names in demo mode.</p>
 </header>
 
 <!-- STUDENT -->
@@ -54,6 +55,11 @@
 <!-- COUNTER -->
 <section id="v-counter" class="hidden"><div class="console" id="counter"></div></section>
 
+<aside class="mcp-panel hidden" id="mcpPanel" aria-label="Swiggy MCP calls">
+  <div class="mcp-head"><div><h2>Swiggy MCP calls</h2><p>Every Swiggy action in Campus Window, newest first</p></div><button class="chip" data-mcp="close">Close</button></div>
+  <div class="mcp-body" id="mcpBody"></div>
+</aside>
+<script src="js/swiggy-mcp.js"></script>
 <script src="js/script.js"></script>
 </body>
 </html>
