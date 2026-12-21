@@ -9,7 +9,7 @@ Chandra Mouli M (Team lead) · Adithya V · Harshitha U · Nisha S
 | --- | --- |
 | Live prototype | https://chandramoulim-collab.github.io/Swiggy/ |
 | Video walkthrough | https://drive.google.com/file/d/1kVLOD0bPLtmGzFrjU2sEhC3TjwKbzOKM/view?usp=sharing |
-| Survey responses (18 hostel students) | https://docs.google.com/spreadsheets/d/1Pvt6VRBhroZfdr_aW7sqtSvtNN-TVYU3NPF3C0MPaxo/edit?usp=sharing |
+| Survey responses (18 hostel students, anonymised) | [docs/survey-responses.csv](docs/survey-responses.csv) |
 | Research summary | [docs/research.md](docs/research.md) |
 
 - **Student app:** open slot banner, restaurants and hostel essentials, batch cart with a shared delivery fee, OTP pickup, and Slot Buddy suggestions.
@@ -29,6 +29,7 @@ js/script.js       app state, screens and events
 images/   food illustrations, favicon
 docs/design-system.md
 docs/research.md   survey results and simulated demand scenario
+docs/survey-responses.csv   the 18 real responses, names and rooms removed
 ```
 
 ## Swiggy MCP integration

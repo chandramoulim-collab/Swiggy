@@ -4,7 +4,7 @@ Team Athena · Sri Krishna College of Engineering and Technology · Food for Tho
 
 ## Hostel student survey (real responses)
 
-18 hostel students answered our Google Form on 14 December 2026: 10 from the boys' hostel and 8 from the girls' hostel, 16 of them first-years. [Responses sheet](https://docs.google.com/spreadsheets/d/1Pvt6VRBhroZfdr_aW7sqtSvtNN-TVYU3NPF3C0MPaxo/edit?usp=sharing)
+18 hostel students answered our Google Form on 14 December 2026: 10 from the boys' hostel and 8 from the girls' hostel, 16 of them first-years. [All 18 responses, anonymised](survey-responses.csv)
 
 ### The problem
 
