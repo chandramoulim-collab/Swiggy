@@ -261,27 +261,47 @@ function renderCounter(){
 
 /* ---------- Swiggy MCP panel ---------- */
 const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function brief(o){ const j=JSON.stringify(o); return esc(j.length>150?j.slice(0,147)+'…':j); }
-function summary(r){
-  if(!r.success) return 'Error: '+esc(r.error);
-  const d=r.data, k=Object.keys(d)[0], v=d[k];
-  if(d.orders) return 'status: '+esc(d.orders[0].orderStatus);
-  if(d.status) return 'status: '+esc(d.status);
-  if(Array.isArray(v)) return `${v.length} ${esc(v.length===1?k.replace(/s$/,''):k)}`;
-  if(d.orderId) return `orderId ${esc(d.orderId)}`;
-  if(d.pricing) return `to_pay ₹${d.pricing.to_pay}`;
-  if(d.bill) return `to_pay ₹${d.bill.to_pay}`;
-  return brief(d);
+const MCP_TITLE={get_addresses:'Find the hostel pickup point',search_restaurants:'Find restaurants',get_restaurant_menu:'Load the menu',search_menu:'Search dishes',search_products:'Search hostel essentials',flush_food_cart:'Clear the previous cart',update_food_cart:'Add items to the Swiggy cart',get_food_cart:'Check the cart total',update_cart:'Add essentials to the cart',get_cart:'Check the essentials bill',place_food_order:'Place the order with Swiggy',checkout:'Place the essentials order',track_food_order:'Check order status',track_order:'Check essentials status'};
+const placeName=id=>id&&id.includes('girls')?"Girls' hostel pickup point":"Boys' hostel pickup point";
+function askedFor(a){
+  const parts=[];
+  if(a.restaurantId) parts.push((R.find(r=>r.id===a.restaurantId)||{}).name||'');
+  else if(a.restaurantName) parts.push(a.restaurantName);
+  if(a.query) parts.push(`“${a.query}”`);
+  if(a.maxPrice) parts.push(`under ₹${a.maxPrice}`);
+  if(a.vegOnly) parts.push('veg only');
+  const items=a.cartItems||a.items; if(items) { const n=items.reduce((t,c)=>t+c.quantity,0); parts.push(`${n} item${n>1?'s':''}`); }
+  if(a.orderId) parts.push(`order ${a.orderId}`);
+  if(a.addressId) parts.push(`for ${placeName(a.addressId)}`);
+  return parts.filter(Boolean).join(', ')||'Saved pickup addresses';
+}
+function gotBack(r){
+  if(!r.success) return 'Could not complete this step';
+  const d=r.data, n=(x,w)=>`${x} ${w}${x===1?'':'s'}`;
+  if(d.restaurants) return n(d.restaurants.length,'restaurant')+' open';
+  if(d.addresses) return placeName(d.resolution.defaultAddressId);
+  if(d.categories) return n(d.categories.reduce((t,c)=>t+c.items.length,0),'dish')+' on the menu';
+  if(d.products) return n(d.products.length,'product')+' in stock';
+  if(d.items) return n(d.items.length,'dish')+' found';
+  if(d.pricing) return `Total ₹${d.pricing.to_pay}`;
+  if(d.bill) return `Total ₹${d.bill.to_pay}`;
+  if(d.orderId) return `Order ID ${d.orderId}`;
+  if(d.orders) return d.orders[0].orderStatus;
+  if(d.status) return d.status;
+  if(d.flushed) return 'Cart cleared';
+  if(d.itemCount!==undefined) return n(d.itemCount,'item')+' in cart';
+  return 'Done';
 }
 function renderMCP(){
   const n=SwiggyMCP.log.length; $('#mcpCount').textContent=n;
   const panel=$('#mcpPanel'); if(panel.classList.contains('hidden')) return;
-  const byServer={food:SwiggyMCP.log.filter(e=>e.server==='food').length,im:SwiggyMCP.log.filter(e=>e.server==='im').length};
-  $('#mcpBody').innerHTML=`<div class="mcp-mode"><b>Demo mode</b> · Uses Swiggy's real Food and Instamart MCP tool names. Replies are simulated from sample data, so nothing is ordered. Live mode needs Swiggy Builders Club access and runs on the backend.</div>
-    <div class="mcp-stats"><span class="pill pill-orange">Food · ${byServer.food}</span><span class="pill pill-insta">Instamart · ${byServer.im}</span></div>
-    ${n?SwiggyMCP.log.map(e=>`<div class="mcp-call"><div class="p-row"><span class="mono mcp-tool">${esc(e.tool)}</span><span class="pill ${e.server==='food'?'pill-orange':'pill-insta'}">${e.server==='food'?'Food':'Instamart'}</span></div>
-      <div class="mcp-note">${esc(e.note)}</div><div class="mcp-io"><span>args</span><code>${brief(e.args)}</code></div><div class="mcp-io"><span>result</span><code>${summary(e.result)}</code></div>
-      <div class="mcp-time">${e.time.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}</div></div>`).join(''):'<p class="hint">No calls yet. Use the student app and they appear here.</p>'}`;
+  const food=SwiggyMCP.log.filter(e=>e.server==='food').length, im=n-food;
+  $('#mcpBody').innerHTML=`<div class="mcp-mode"><b>Demo mode.</b> These are the Swiggy steps the app runs through Swiggy's Food and Instamart MCP servers. Results use sample data, so nothing is really ordered.</div>
+    <div class="mcp-stats"><span class="pill pill-orange">Food · ${food}</span><span class="pill pill-insta">Instamart · ${im}</span></div>
+    ${n?SwiggyMCP.log.map(e=>`<div class="mcp-call"><div class="p-row"><b class="mcp-title">${esc(MCP_TITLE[e.tool]||e.tool)}</b><span class="pill ${e.server==='food'?'pill-orange':'pill-insta'}">${e.server==='food'?'Food':'Instamart'}</span></div>
+      <div class="mcp-io"><span>Asked for</span><p>${esc(askedFor(e.args))}</p></div>
+      <div class="mcp-io"><span>Got back</span><p>${esc(gotBack(e.result))}</p></div>
+      <div class="p-row mcp-foot"><span class="mcp-tool">Swiggy tool: ${esc(e.tool)}</span><span>${e.time.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}</span></div></div>`).join(''):'<p class="hint">Nothing yet. Use the student app and each Swiggy step appears here.</p>'}`;
 }
 function toggleMCP(open){ const p=$('#mcpPanel'); p.classList.toggle('hidden',!open); $('#mcpBtn').setAttribute('aria-expanded',open); if(open) renderMCP(); }
 SwiggyMCP.onCall(()=>{ const b=$('#mcpBtn'); b.classList.remove('ping'); void b.offsetWidth; b.classList.add('ping'); renderMCP(); });

@@ -336,12 +336,13 @@ td.mono,th{white-space:nowrap}
 .mcp-mode b{color:var(--on-bg)}
 .mcp-stats{display:flex;gap:8px;margin-bottom:10px}
 .mcp-call{border:1px solid var(--outline-var);border-radius:var(--r-md);padding:10px 12px;margin-bottom:8px;animation:rise .3s cubic-bezier(.2,0,0,1)}
-.mcp-tool{font-weight:700;font-size:13px}
+.mcp-title{font-size:14px}
+.mcp-tool{font-size:11.5px;color:var(--on-var)}
 .mcp-note{font-size:12.5px;color:var(--on-var);margin:2px 0 6px}
-.mcp-io{display:flex;gap:8px;font-size:11.5px;margin-top:3px}
-.mcp-io span{color:var(--on-var);width:40px;flex:none}
-.mcp-io code{font-family:var(--mono);font-size:11px;word-break:break-all;color:var(--on-bg)}
-.mcp-time{font-size:11px;color:var(--outline);margin-top:6px;text-align:right}
+.mcp-io{display:flex;gap:10px;font-size:12.5px;margin-top:6px}
+.mcp-io span{color:var(--on-var);width:68px;flex:none}
+.mcp-io p{color:var(--on-bg)}
+.mcp-foot{margin-top:8px;font-size:11px;color:var(--outline)}
 .mcp-tag{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:11.5px;font-weight:600;color:var(--primary);padding:2px 0}
 .mcp-tag::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--orange)}
 .mcp-tag:hover{text-decoration:underline}
