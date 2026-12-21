@@ -2,6 +2,16 @@
 
 A clickable prototype for warden-approved hostel food delivery slots, built for the Food for Thought 2.0 case challenge.
 
+**Team Athena** · Sri Krishna College of Engineering and Technology
+Chandra Mouli M (Team lead) · Adithya V · Harshitha U · Nisha S
+
+| | Link |
+| --- | --- |
+| Live prototype | https://chandramoulim-collab.github.io/Swiggy/ |
+| Video walkthrough | https://drive.google.com/file/d/1kVLOD0bPLtmGzFrjU2sEhC3TjwKbzOKM/view?usp=sharing |
+| Survey responses (18 hostel students) | https://docs.google.com/spreadsheets/d/1Pvt6VRBhroZfdr_aW7sqtSvtNN-TVYU3NPF3C0MPaxo/edit?usp=sharing |
+| Research summary | [docs/research.md](docs/research.md) |
+
 - **Student app:** open slot banner, restaurants and hostel essentials, batch cart with a shared delivery fee, OTP pickup, and Slot Buddy suggestions.
 - **Warden console:** PIN sign-in (demo PIN `1234`), slot on/off per hostel, exam-week veg-only rule, and live batches.
 - **Pickup counter:** checks the OTP and roll number for each hostel and marks the order collected.
@@ -18,6 +28,7 @@ js/swiggy-mcp.js   Swiggy MCP client and Campus Window flows
 js/script.js       app state, screens and events
 images/   food illustrations, favicon
 docs/design-system.md
+docs/research.md   survey results and simulated demand scenario
 ```
 
 ## Swiggy MCP integration
